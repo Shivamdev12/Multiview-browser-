@@ -3,43 +3,41 @@ package com.example.ui.theme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-private val ColorSurfaceLow = androidx.compose.ui.graphics.Color(0xFF101219)
-private val ColorOutlineSubtle = androidx.compose.ui.graphics.Color(0xFF222735)
-
-private val StreamGridDarkColorScheme = darkColorScheme(
+private val StreamGridLightColorScheme = lightColorScheme(
     primary = CinemaCrimson,
-    onPrimary = ChalkWhite,
+    onPrimary = Color.White,
     primaryContainer = CinemaCrimsonContainer,
     onPrimaryContainer = CinemaCrimsonOnContainer,
     secondary = SignalEmerald,
-    onSecondary = ObsidianVoid,
+    onSecondary = Color.White,
     secondaryContainer = SignalEmeraldContainer,
-    onSecondaryContainer = SignalEmerald,
+    onSecondaryContainer = SignalEmeraldOnContainer,
     tertiary = StudioAmber,
-    onTertiary = ObsidianVoid,
+    onTertiary = Color.White,
     tertiaryContainer = StudioAmberContainer,
-    onTertiaryContainer = StudioAmber,
-    background = ObsidianVoid,
-    onBackground = ChalkWhite,
-    surface = CharcoalSurface,
-    onSurface = ChalkWhite,
-    surfaceVariant = CharcoalElevated,
-    onSurfaceVariant = CoolSlate,
-    surfaceContainerLowest = ObsidianVoid,
-    surfaceContainerLow = ColorSurfaceLow,
-    surfaceContainer = CharcoalSurface,
-    surfaceContainerHigh = CharcoalElevated,
-    surfaceContainerHighest = CharcoalHighest,
-    outline = HairlineBorder,
-    outlineVariant = ColorOutlineSubtle,
+    onTertiaryContainer = StudioAmberOnContainer,
+    background = StudioCanvas,
+    onBackground = InkPrimary,
+    surface = StudioSurface,
+    onSurface = InkPrimary,
+    surfaceVariant = StudioSurfaceLow,
+    onSurfaceVariant = InkSecondary,
+    surfaceContainerLowest = StudioSurfaceLow,
+    surfaceContainerLow = StudioSurfaceLow,
+    surfaceContainer = StudioSurface,
+    surfaceContainerHigh = StudioSurfaceHigh,
+    surfaceContainerHighest = StudioSurfaceHighest,
+    outline = StudioOutline,
+    outlineVariant = StudioOutlineSubtle,
     error = ErrorRose,
-    onError = ObsidianVoid,
+    onError = Color.White,
     errorContainer = ErrorRoseContainer,
-    onErrorContainer = ErrorRose,
+    onErrorContainer = ErrorRoseOnContainer,
 )
 
 private val StreamGridShapes = Shapes(
@@ -53,7 +51,7 @@ private val StreamGridShapes = Shapes(
 @Composable
 fun StreamGridTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = StreamGridDarkColorScheme,
+        colorScheme = StreamGridLightColorScheme,
         typography = Typography,
         shapes = StreamGridShapes,
         content = content,

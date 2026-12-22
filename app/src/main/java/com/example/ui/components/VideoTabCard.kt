@@ -92,10 +92,10 @@ fun VideoTabCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("video_tab_card_${tab.indexLabel}"),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = if (!tab.isMuted) 8.dp else 4.dp,
         border = BorderStroke(if (!tab.isMuted) 1.5.dp else 1.dp, borderColor),
-        tonalElevation = if (!tab.isMuted) 6.dp else 2.dp,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // 16:9 YouTube Player Viewport with overlay badge
@@ -428,9 +428,9 @@ private fun TabStatusBadge(
                 },
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = if (isAudioOn) {
-                    MaterialTheme.colorScheme.primary
+                    Color(0xFFFF8CA0)
                 } else {
-                    MaterialTheme.colorScheme.onSurface
+                    Color.White
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

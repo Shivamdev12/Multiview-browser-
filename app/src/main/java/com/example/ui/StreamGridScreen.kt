@@ -127,8 +127,9 @@ fun StreamGridScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val glowPrimary = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-    val glowSecondary = MaterialTheme.colorScheme.secondary.copy(alpha = 0.06f)
+    val glowPrimary = Color(0xFFE11D48).copy(alpha = 0.10f)
+    val glowSecondary = Color(0xFF10B981).copy(alpha = 0.09f)
+    val glowSky = Color(0xFF38BDF8).copy(alpha = 0.07f)
 
     Box(modifier = modifier.fillMaxSize()) {
         Scaffold(
@@ -143,20 +144,29 @@ fun StreamGridScreen(
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(glowPrimary, Color.Transparent),
-                                center = Offset(size.width * 0.18f, 0f),
-                                radius = size.width * 0.95f,
+                                center = Offset(size.width * 0.12f, 0f),
+                                radius = size.width * 0.9f,
                             ),
-                            center = Offset(size.width * 0.18f, 0f),
-                            radius = size.width * 0.95f,
+                            center = Offset(size.width * 0.12f, 0f),
+                            radius = size.width * 0.9f,
                         )
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(glowSecondary, Color.Transparent),
-                                center = Offset(size.width * 0.9f, size.height * 0.35f),
+                                center = Offset(size.width * 0.92f, size.height * 0.25f),
                                 radius = size.width * 0.8f,
                             ),
-                            center = Offset(size.width * 0.9f, size.height * 0.35f),
+                            center = Offset(size.width * 0.92f, size.height * 0.25f),
                             radius = size.width * 0.8f,
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(glowSky, Color.Transparent),
+                                center = Offset(size.width * 0.5f, size.height * 0.85f),
+                                radius = size.width * 0.95f,
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.85f),
+                            radius = size.width * 0.95f,
                         )
                     }
                     .padding(innerPadding)
@@ -376,31 +386,44 @@ private fun StudioHeader(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Surface(
-                modifier = Modifier.size(38.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(14.dp),
+                color = Color.Transparent,
+                shadowElevation = 5.dp,
             ) {
-                Column(
-                    modifier = Modifier.padding(7.dp),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0xFFE11D48),
+                                    Color(0xFFFB7185),
+                                ),
+                            ),
+                        ),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    repeat(2) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            repeat(2) { idx ->
-                                Box(
-                                    modifier = Modifier
-                                        .size(9.dp)
-                                        .clip(RoundedCornerShape(2.5.dp))
-                                        .background(
-                                            if (idx == 0) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                                            },
-                                        ),
-                                )
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(3.5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        repeat(2) { row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.5.dp)) {
+                                repeat(2) { col ->
+                                    Box(
+                                        modifier = Modifier
+                                            .size(9.dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(
+                                                if ((row + col) % 2 == 0) {
+                                                    Color.White
+                                                } else {
+                                                    Color.White.copy(alpha = 0.65f)
+                                                },
+                                            ),
+                                    )
+                                }
                             }
                         }
                     }
@@ -408,11 +431,27 @@ private fun StudioHeader(
             }
 
             Column {
-                Text(
-                    text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = "STUDIO",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                        )
+                    }
+                }
                 Text(
                     text = stringResource(R.string.brand_subtitle),
                     style = MaterialTheme.typography.labelSmall,
@@ -502,27 +541,34 @@ private fun StudioHeader(
             }
 
             Box {
-                IconButton(
-                    onClick = onOpenUpdateDialog,
-                    modifier = Modifier.testTag("open_updates_button"),
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.SystemUpdateAlt,
-                        contentDescription = stringResource(R.string.cd_check_updates),
-                        tint = if (uiState.hasUpdateAvailable) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(20.dp),
-                    )
+                    IconButton(
+                        onClick = onOpenUpdateDialog,
+                        modifier = Modifier.testTag("open_updates_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdateAlt,
+                            contentDescription = stringResource(R.string.cd_check_updates),
+                            tint = if (uiState.hasUpdateAvailable) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
                 if (uiState.hasUpdateAvailable) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 10.dp, end = 10.dp)
-                            .size(8.dp)
+                            .padding(top = 6.dp, end = 6.dp)
+                            .size(9.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primary),
                     )
@@ -553,9 +599,10 @@ private fun ActiveSessionToolbar(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 3.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -590,7 +637,8 @@ private fun ActiveSessionToolbar(
                 icon = Icons.Rounded.Add,
                 onClick = onAddTab,
                 enabled = canAddTab,
-                accentColor = MaterialTheme.colorScheme.primary,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                accentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.testTag("add_custom_tab_button"),
             )
         }
@@ -606,7 +654,8 @@ private fun ActiveSessionToolbar(
                 label = stringResource(R.string.action_play_all),
                 icon = Icons.Rounded.PlayArrow,
                 onClick = onPlayAll,
-                accentColor = MaterialTheme.colorScheme.secondary,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                accentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.testTag("play_all_button"),
             )
             SessionActionChip(
@@ -637,7 +686,8 @@ private fun ActiveSessionToolbar(
                 label = stringResource(R.string.action_stop_all),
                 icon = Icons.Outlined.StopCircle,
                 onClick = onStopAll,
-                accentColor = MaterialTheme.colorScheme.error,
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                accentColor = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.testTag("stop_all_button"),
             )
         }
@@ -659,10 +709,10 @@ private fun ColumnOptionButton(
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .background(
                     if (selected) {
-                        MaterialTheme.colorScheme.primaryContainer
+                        MaterialTheme.colorScheme.primary
                     } else {
                         Color.Transparent
                     },
@@ -673,7 +723,7 @@ private fun ColumnOptionButton(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (selected) {
-                    MaterialTheme.colorScheme.primary
+                    Color.White
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -690,6 +740,7 @@ private fun SessionActionChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
     accentColor: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Surface(
@@ -697,10 +748,11 @@ private fun SessionActionChip(
         enabled = enabled,
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = if (enabled) containerColor else MaterialTheme.colorScheme.surfaceContainerLow,
+        shadowElevation = if (enabled) 2.dp else 0.dp,
         border = BorderStroke(
             1.dp,
-            if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant,
+            if (enabled) accentColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.outlineVariant,
         ),
     ) {
         Row(
@@ -716,9 +768,9 @@ private fun SessionActionChip(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = if (enabled) {
-                    MaterialTheme.colorScheme.onSurface
+                    accentColor
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 },
@@ -734,8 +786,9 @@ private fun CinemaEmptyState() {
         modifier = Modifier
             .fillMaxWidth()
             .testTag("empty_state_card"),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 6.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -745,7 +798,7 @@ private fun CinemaEmptyState() {
                     .aspectRatio(16f / 9f),
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.img_empty_cinema_stage_1797875475215),
+                    painter = painterResource(id = R.drawable.img_empty_light_stage_1797925762522),
                     contentDescription = stringResource(R.string.empty_hero_cd),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
@@ -758,23 +811,50 @@ private fun CinemaEmptyState() {
                                 colors = listOf(
                                     Color.Transparent,
                                     Color.Transparent,
-                                    MaterialTheme.colorScheme.surfaceContainer,
+                                    MaterialTheme.colorScheme.surface,
                                 ),
                             ),
                         ),
                 )
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.secondary),
+                        )
+                        Text(
+                            text = "1–12 Screens",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = stringResource(R.string.empty_state_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
@@ -789,13 +869,17 @@ private fun CinemaEmptyState() {
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     StepHintTile(
-                        title = stringResource(R.string.empty_step_1_title),
+                        stepNumber = "1",
+                        title = stringResource(R.string.empty_step_1_title).removePrefix("1. "),
                         description = stringResource(R.string.empty_step_1_desc),
+                        accent = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f),
                     )
                     StepHintTile(
-                        title = stringResource(R.string.empty_step_2_title),
+                        stepNumber = "2",
+                        title = stringResource(R.string.empty_step_2_title).removePrefix("2. "),
                         description = stringResource(R.string.empty_step_2_desc),
+                        accent = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -806,27 +890,47 @@ private fun CinemaEmptyState() {
 
 @Composable
 private fun StepHintTile(
+    stepNumber: String,
     title: String,
     description: String,
+    accent: Color,
     modifier: Modifier = Modifier,
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(14.dp),
+        color = accent.copy(alpha = 0.06f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(accent),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stepNumber,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,

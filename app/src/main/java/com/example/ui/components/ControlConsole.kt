@@ -3,7 +3,6 @@ package com.example.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,8 +28,12 @@ import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Loop
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Theaters
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -99,25 +103,34 @@ fun ControlConsole(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 8.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        tonalElevation = 2.dp,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
-                            MaterialTheme.colorScheme.surfaceContainer,
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Subtle luminous accent bar across top edge
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.5.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFFE11D48),
+                                Color(0xFFFB7185),
+                                Color(0xFF10B981),
+                            ),
                         ),
                     ),
-                )
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
             // YouTube URL field with Paste / Clear actions
             OutlinedTextField(
                 value = uiState.urlInput,
@@ -139,16 +152,30 @@ fun ControlConsole(
                     )
                 },
                 leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Link,
-                        contentDescription = null,
-                        tint = if (errorText != null) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                        modifier = Modifier.size(20.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(
+                                if (errorText != null) {
+                                    MaterialTheme.colorScheme.errorContainer
+                                } else {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Link,
+                            contentDescription = null,
+                            tint = if (errorText != null) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 },
                 trailingIcon = {
                     if (uiState.urlInput.isNotEmpty()) {
@@ -239,9 +266,12 @@ fun ControlConsole(
                 ) {
                     StreamGridUiState.SAMPLE_VIDEOS.forEach { sample ->
                         val isSelected = selectedSampleId == sample.id
+                        val sampleStyle = sampleVisualStyle(sample.id)
                         SampleVideoChip(
                             title = stringResource(sample.titleResId),
                             tag = stringResource(sample.tagResId),
+                            icon = sampleStyle.first,
+                            accentColor = sampleStyle.second,
                             selected = isSelected,
                             onClick = { onSelectSample(sample) },
                             modifier = Modifier.testTag("sample_video_chip_${sample.id}"),
@@ -383,33 +413,50 @@ fun ControlConsole(
                 )
             }
 
-            // Launch CTA
-            Button(
+            // Vibrant gradient Launch CTA
+            Surface(
                 onClick = onLaunchClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
+                    .heightIn(min = 54.dp)
                     .testTag("launch_tabs_button"),
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                elevation = ButtonDefaults.buttonElevation(
-                    defaultElevation = 4.dp,
-                    pressedElevation = 1.dp,
-                ),
+                shape = RoundedCornerShape(16.dp),
+                shadowElevation = 6.dp,
+                color = Color.Transparent,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = launchLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color(0xFFE11D48),
+                                    Color(0xFFF43F5E),
+                                ),
+                            ),
+                        )
+                        .padding(vertical = 15.dp, horizontal = 20.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = launchLabel,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
+                    }
+                }
+            }
             }
         }
     }
@@ -424,7 +471,7 @@ private fun PresetChip(
 ) {
     val bgColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
+            MaterialTheme.colorScheme.primary
         } else {
             MaterialTheme.colorScheme.surfaceContainerLowest
         },
@@ -434,15 +481,15 @@ private fun PresetChip(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.outline
+            MaterialTheme.colorScheme.outlineVariant
         },
         label = "preset_border",
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
+            Color.White
         } else {
-            MaterialTheme.colorScheme.onSurfaceVariant
+            MaterialTheme.colorScheme.onSurface
         },
         label = "preset_fg",
     )
@@ -451,100 +498,96 @@ private fun PresetChip(
         onClick = onClick,
         modifier = modifier,
         color = bgColor,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(12.dp),
+        shadowElevation = if (selected) 3.dp else 0.dp,
         border = BorderStroke(1.dp, borderColor),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 11.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                 color = contentColor,
             )
         }
     }
 }
 
+private fun sampleVisualStyle(videoId: String): Pair<ImageVector, Color> = when (videoId) {
+    "YE7VzlLtp-4" -> Icons.Rounded.Movie to Color(0xFFE11D48)
+    "oFDeNcu3mnc" -> Icons.Rounded.Public to Color(0xFF2563EB)
+    "eRsGyueVLvQ" -> Icons.Rounded.Theaters to Color(0xFF7C3AED)
+    "jfKfPfyJRdk" -> Icons.Rounded.GraphicEq to Color(0xFF059669)
+    else -> Icons.Rounded.PlayArrow to Color(0xFFE11D48)
+}
+
 @Composable
 private fun SampleVideoChip(
     title: String,
     tag: String,
+    icon: ImageVector,
+    accentColor: Color,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val bgColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
+            accentColor.copy(alpha = 0.12f)
         } else {
-            MaterialTheme.colorScheme.surfaceContainerLowest
+            MaterialTheme.colorScheme.surface
         },
         label = "sample_bg",
     )
     val borderColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
+            accentColor
         } else {
-            MaterialTheme.colorScheme.outline
+            MaterialTheme.colorScheme.outlineVariant
         },
         label = "sample_border",
-    )
-    val titleColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        label = "sample_title",
     )
 
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = 50.dp),
         color = bgColor,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, borderColor),
+        shape = RoundedCornerShape(14.dp),
+        shadowElevation = if (selected) 0.dp else 2.dp,
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = if (selected) Icons.Rounded.Check else Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                tint = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                modifier = Modifier.size(16.dp),
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = titleColor,
-                maxLines = 1,
-            )
-            Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHigh
-                },
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (selected) accentColor else accentColor.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
             ) {
+                Icon(
+                    imageVector = if (selected) Icons.Rounded.Check else icon,
+                    contentDescription = null,
+                    tint = if (selected) Color.White else accentColor,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
                 Text(
                     text = tag,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                    color = accentColor,
                     maxLines = 1,
                 )
             }
@@ -578,7 +621,7 @@ private fun OptionTogglePill(
     )
     val tintColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.secondary
+            MaterialTheme.colorScheme.onSecondaryContainer
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },

@@ -103,7 +103,7 @@ fun FullscreenTabOverlay(
                     Icon(
                         imageVector = Icons.Rounded.CloseFullscreen,
                         contentDescription = stringResource(R.string.cd_exit_fullscreen),
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = Color.White,
                         modifier = Modifier.size(24.dp),
                     )
                 }

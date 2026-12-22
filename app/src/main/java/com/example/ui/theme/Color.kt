@@ -2,26 +2,30 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val ObsidianVoid = Color(0xFF0B0C10)
-val CharcoalSurface = Color(0xFF151821)
-val CharcoalElevated = Color(0xFF1D222E)
-val CharcoalHighest = Color(0xFF262C3B)
-val HairlineBorder = Color(0xFF2C3344)
+val StudioCanvas = Color(0xFFF6F7FB)
+val StudioSurface = Color(0xFFFFFFFF)
+val StudioSurfaceLow = Color(0xFFF0F2F8)
+val StudioSurfaceHigh = Color(0xFFE7EBF4)
+val StudioSurfaceHighest = Color(0xFFDCE2EE)
+val StudioOutline = Color(0xFFCBD5E1)
+val StudioOutlineSubtle = Color(0xFFE2E8F0)
 
-val CinemaCrimson = Color(0xFFFF2D46)
-val CinemaCrimsonDark = Color(0xFFB81429)
-val CinemaCrimsonContainer = Color(0xFF3E121A)
-val CinemaCrimsonOnContainer = Color(0xFFFFB3BC)
+val CinemaCrimson = Color(0xFFE11D48)
+val CinemaCrimsonContainer = Color(0xFFFFE4E8)
+val CinemaCrimsonOnContainer = Color(0xFF9F1239)
 
-val SignalEmerald = Color(0xFF00D68F)
-val SignalEmeraldContainer = Color(0xFF0E2F25)
+val SignalEmerald = Color(0xFF059669)
+val SignalEmeraldContainer = Color(0xFFD1FAE5)
+val SignalEmeraldOnContainer = Color(0xFF065F46)
 
-val StudioAmber = Color(0xFFFFB020)
-val StudioAmberContainer = Color(0xFF36260B)
+val StudioAmber = Color(0xFFD97706)
+val StudioAmberContainer = Color(0xFFFEF3C7)
+val StudioAmberOnContainer = Color(0xFF92400E)
 
-val ChalkWhite = Color(0xFFF2F4F8)
-val CoolSlate = Color(0xFF98A2B3)
-val DimSlate = Color(0xFF667085)
+val InkPrimary = Color(0xFF0F172A)
+val InkSecondary = Color(0xFF475569)
+val InkMuted = Color(0xFF64748B)
 
-val ErrorRose = Color(0xFFFF5A6E)
-val ErrorRoseContainer = Color(0xFF42141B)
+val ErrorRose = Color(0xFFDC2626)
+val ErrorRoseContainer = Color(0xFFFEE2E2)
+val ErrorRoseOnContainer = Color(0xFF991B1B)
