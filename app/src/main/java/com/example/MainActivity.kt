@@ -19,6 +19,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AppUpdateChecker
+import com.example.data.SavedLinksRepository
 import com.example.ui.StreamGridScreen
 import com.example.ui.StreamGridViewModel
 import com.example.ui.theme.StreamGridTheme
@@ -34,13 +35,14 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val savedLinksRepo = SavedLinksRepository(applicationContext)
         setContent {
             StreamGridTheme {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val lifecycleOwner = LocalLifecycleOwner.current
 
-                // Check GitHub Releases once on launch when repo is configured
                 LaunchedEffect(Unit) {
+                    viewModel.onAttachSavedLinksRepository(savedLinksRepo)
                     val savedRepo = prefs.getString(KEY_REPO_SLUG, null)
                     viewModel.onInitRepoSlug(savedRepo)
                 }
@@ -77,10 +79,17 @@ class MainActivity : ComponentActivity() {
                     onPasteUrl = viewModel::onPasteUrl,
                     onClearUrl = viewModel::onClearUrl,
                     onSelectSample = viewModel::onSelectSampleVideo,
+                    onSaveCurrentClick = viewModel::onOpenSaveLinkDialog,
+                    onConfirmSaveCurrentLink = viewModel::onConfirmSaveCurrentLink,
+                    onDismissSaveLinkDialog = viewModel::onDismissSaveLinkDialog,
+                    onSelectSavedLink = viewModel::onApplySavedLink,
+                    onToggleFavoriteLink = viewModel::onToggleFavoriteSavedLink,
+                    onDeleteSavedLink = viewModel::onDeleteSavedLink,
                     onTabCountTextChange = viewModel::onTabCountTextChange,
                     onSelectTabCount = viewModel::onSelectTabCount,
                     onDecrementTabs = viewModel::onDecrementTabCount,
                     onIncrementTabs = viewModel::onIncrementTabCount,
+                    onSetGridColumns = viewModel::onSetGridColumns,
                     onToggleLoop = viewModel::onToggleLoop,
                     onToggleKeepAwake = viewModel::onToggleKeepAwake,
                     onToggleConsoleExpanded = viewModel::onToggleConsoleExpanded,
@@ -90,7 +99,14 @@ class MainActivity : ComponentActivity() {
                     onMuteAll = viewModel::onMuteAll,
                     onReloadAll = viewModel::onReloadAll,
                     onStopAll = viewModel::onStopAll,
+                    onOpenAddTabDialog = viewModel::onOpenAddTabDialog,
+                    onConfirmAddTab = viewModel::onConfirmAddTab,
+                    onDismissAddTabDialog = viewModel::onDismissAddTabDialog,
                     onToggleTabMute = viewModel::onToggleTabMute,
+                    onExpandTab = viewModel::onExpandTab,
+                    onOpenEditTabLink = viewModel::onOpenEditTabLink,
+                    onConfirmEditTabLink = viewModel::onConfirmEditTabLink,
+                    onDismissEditTabLink = viewModel::onDismissEditTabLink,
                     onReloadTab = viewModel::onReloadTab,
                     onCloseTab = viewModel::onCloseTab,
                     onTabStatusChange = viewModel::onTabPlaybackStatus,

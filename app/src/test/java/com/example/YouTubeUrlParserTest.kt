@@ -98,4 +98,50 @@ class YouTubeUrlParserTest {
             com.example.data.AppUpdateChecker.isTrustedGitHubUrl("https://evil.example.com/fake.apk"),
         )
     }
+
+    @Test
+    fun savedLinksGridAndPerTabFeaturesWork() {
+        val vm = StreamGridViewModel()
+        vm.onUrlInputChange("https://www.youtube.com/watch?v=YE7VzlLtp-4")
+        assertTrue(vm.onConfirmSaveCurrentLink("Bunny"))
+        assertEquals(1, vm.uiState.value.savedLinks.size)
+        assertEquals("Bunny", vm.uiState.value.savedLinks.first().label)
+
+        vm.onToggleFavoriteSavedLink("YE7VzlLtp-4")
+        assertTrue(vm.uiState.value.savedLinks.first().isFavorite)
+
+        vm.onSelectTabCount(2)
+        vm.onLaunchTabs()
+        assertEquals(2, vm.uiState.value.tabs.size)
+
+        // Change grid columns clamped to 1..3
+        vm.onSetGridColumns(3)
+        assertEquals(3, vm.uiState.value.gridColumns)
+        vm.onSetGridColumns(9)
+        assertEquals(3, vm.uiState.value.gridColumns)
+        vm.onSetGridColumns(0)
+        assertEquals(1, vm.uiState.value.gridColumns)
+
+        // Put a different video in tab 2
+        val tab2Id = vm.uiState.value.tabs[1].id
+        assertTrue(vm.onConfirmEditTabLink(tab2Id, "https://www.youtube.com/watch?v=eRsGyueVLvQ"))
+        assertEquals("YE7VzlLtp-4", vm.uiState.value.tabs[0].videoId)
+        assertEquals("eRsGyueVLvQ", vm.uiState.value.tabs[1].videoId)
+
+        // Add a custom 3rd tab with another video
+        assertTrue(vm.onConfirmAddTab("https://www.youtube.com/watch?v=jfKfPfyJRdk"))
+        assertEquals(3, vm.uiState.value.tabs.size)
+        assertEquals("jfKfPfyJRdk", vm.uiState.value.tabs[2].videoId)
+
+        // Fullscreen expand & close clears expanded state
+        vm.onExpandTab(tab2Id)
+        assertEquals(tab2Id, vm.uiState.value.expandedTabId)
+        vm.onCloseTab(tab2Id)
+        assertNull(vm.uiState.value.expandedTabId)
+        assertEquals(2, vm.uiState.value.tabs.size)
+
+        // Delete saved link
+        vm.onDeleteSavedLink("YE7VzlLtp-4")
+        assertTrue(vm.uiState.value.savedLinks.isEmpty())
+    }
 }

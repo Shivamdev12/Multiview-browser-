@@ -59,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.SavedLink
 import com.example.domain.YouTubeUrlParser
 import com.example.ui.SampleYouTubeVideo
 import com.example.ui.StreamGridUiState
@@ -71,6 +72,10 @@ fun ControlConsole(
     onPasteClick: () -> Unit,
     onClearUrl: () -> Unit,
     onSelectSample: (SampleYouTubeVideo) -> Unit,
+    onSaveCurrentClick: () -> Unit,
+    onSelectSavedLink: (SavedLink) -> Unit,
+    onToggleFavoriteLink: (String) -> Unit,
+    onDeleteSavedLink: (String) -> Unit,
     onTabCountTextChange: (String) -> Unit,
     onSelectTabCount: (Int) -> Unit,
     onDecrementTabs: () -> Unit,
@@ -244,6 +249,16 @@ fun ControlConsole(
                     }
                 }
             }
+
+            // Locally saved links & favorites strip
+            SavedLinksSection(
+                savedLinks = uiState.savedLinks,
+                activeVideoIdInInput = selectedSampleId,
+                onSaveCurrentClick = onSaveCurrentClick,
+                onSelectLink = onSelectSavedLink,
+                onToggleFavorite = onToggleFavoriteLink,
+                onDeleteLink = onDeleteSavedLink,
+            )
 
             // Tab count label + Stepper & quick presets
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

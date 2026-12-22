@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
 import com.example.data.AppUpdateChecker
+import com.example.data.SavedLink
+import com.example.data.SavedLinksRepository
 import com.example.data.UpdateCheckOutcome
 import com.example.domain.YouTubeUrlParser
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -18,6 +20,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 class StreamGridViewModel(
     private val updateChecker: AppUpdateChecker = AppUpdateChecker(),
+    private var savedLinksRepository: SavedLinksRepository = SavedLinksRepository(),
 ) : ViewModel() {
 
     private val idCounter = AtomicLong(1L)
@@ -159,6 +162,8 @@ class StreamGridViewModel(
             state.copy(
                 activeVideoId = null,
                 tabs = emptyList(),
+                expandedTabId = null,
+                editingTabId = null,
                 isConsoleExpanded = true,
             )
         }
@@ -238,10 +243,140 @@ class StreamGridViewModel(
             }
             state.copy(
                 tabs = renumbered,
+                expandedTabId = if (state.expandedTabId == tabId) null else state.expandedTabId,
+                editingTabId = if (state.editingTabId == tabId) null else state.editingTabId,
                 activeVideoId = if (renumbered.isEmpty()) null else state.activeVideoId,
                 isConsoleExpanded = if (renumbered.isEmpty()) true else state.isConsoleExpanded,
             )
         }
+    }
+
+    fun onSetGridColumns(columns: Int) {
+        val clamped = columns.coerceIn(StreamGridUiState.MIN_COLUMNS, StreamGridUiState.MAX_COLUMNS)
+        _uiState.update { it.copy(gridColumns = clamped) }
+    }
+
+    fun onAttachSavedLinksRepository(repository: SavedLinksRepository) {
+        savedLinksRepository = repository
+        _uiState.update { it.copy(savedLinks = repository.loadAll()) }
+    }
+
+    fun onOpenSaveLinkDialog() {
+        val rawUrl = _uiState.value.urlInput.trim()
+        if (rawUrl.isEmpty()) {
+            _uiState.update { it.copy(urlError = UrlValidationError.EMPTY) }
+            return
+        }
+        if (YouTubeUrlParser.extractVideoId(rawUrl) == null) {
+            _uiState.update { it.copy(urlError = UrlValidationError.INVALID) }
+            return
+        }
+        _uiState.update { it.copy(isSaveLinkDialogVisible = true) }
+    }
+
+    fun onDismissSaveLinkDialog() {
+        _uiState.update { it.copy(isSaveLinkDialogVisible = false) }
+    }
+
+    fun onConfirmSaveCurrentLink(label: String): Boolean {
+        val rawUrl = _uiState.value.urlInput.trim()
+        val videoId = YouTubeUrlParser.extractVideoId(rawUrl) ?: return false
+        val updated = savedLinksRepository.saveLink(
+            videoId = videoId,
+            url = rawUrl,
+            label = label,
+        )
+        _uiState.update {
+            it.copy(
+                savedLinks = updated,
+                isSaveLinkDialogVisible = false,
+            )
+        }
+        return true
+    }
+
+    fun onApplySavedLink(link: SavedLink) {
+        _uiState.update { state ->
+            state.copy(
+                urlInput = link.url,
+                urlError = null,
+            )
+        }
+    }
+
+    fun onToggleFavoriteSavedLink(videoId: String) {
+        val updated = savedLinksRepository.toggleFavorite(videoId)
+        _uiState.update { it.copy(savedLinks = updated) }
+    }
+
+    fun onDeleteSavedLink(videoId: String) {
+        val updated = savedLinksRepository.deleteLink(videoId)
+        _uiState.update { it.copy(savedLinks = updated) }
+    }
+
+    fun onExpandTab(tabId: Long?) {
+        _uiState.update { it.copy(expandedTabId = tabId) }
+    }
+
+    fun onOpenEditTabLink(tabId: Long) {
+        _uiState.update { it.copy(editingTabId = tabId) }
+    }
+
+    fun onDismissEditTabLink() {
+        _uiState.update { it.copy(editingTabId = null) }
+    }
+
+    fun onConfirmEditTabLink(tabId: Long, rawUrl: String): Boolean {
+        val videoId = YouTubeUrlParser.extractVideoId(rawUrl.trim()) ?: return false
+        _uiState.update { state ->
+            state.copy(
+                editingTabId = null,
+                tabs = state.tabs.map { tab ->
+                    if (tab.id == tabId) {
+                        tab.copy(
+                            videoId = videoId,
+                            status = PlaybackStatus.Loading,
+                            reloadToken = tab.reloadToken + 1,
+                            startDelayMs = 0L,
+                        )
+                    } else {
+                        tab
+                    }
+                },
+            )
+        }
+        return true
+    }
+
+    fun onOpenAddTabDialog() {
+        if (!_uiState.value.canAddTab) return
+        _uiState.update { it.copy(isAddingCustomTab = true) }
+    }
+
+    fun onDismissAddTabDialog() {
+        _uiState.update { it.copy(isAddingCustomTab = false) }
+    }
+
+    fun onConfirmAddTab(rawUrl: String): Boolean {
+        if (!_uiState.value.canAddTab) return false
+        val videoId = YouTubeUrlParser.extractVideoId(rawUrl.trim()) ?: return false
+        _uiState.update { state ->
+            val newTab = VideoTabState(
+                id = idCounter.getAndIncrement(),
+                indexLabel = state.tabs.size + 1,
+                videoId = videoId,
+                isMuted = true,
+                status = PlaybackStatus.Loading,
+                reloadToken = 0,
+                startDelayMs = 0L,
+            )
+            state.copy(
+                isAddingCustomTab = false,
+                activeVideoId = state.activeVideoId ?: videoId,
+                tabs = state.tabs + newTab,
+            )
+        }
+        return true
     }
 
     fun onTabPlaybackStatus(tabId: Long, status: PlaybackStatus) {

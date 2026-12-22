@@ -26,7 +26,12 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +41,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -57,14 +65,20 @@ import kotlinx.coroutines.flow.SharedFlow
 @Composable
 fun VideoTabCard(
     tab: VideoTabState,
+    gridColumns: Int,
+    isExpandedInFullscreen: Boolean,
     isLoopEnabled: Boolean,
     commands: SharedFlow<PlayerCommand>,
     onToggleMute: () -> Unit,
+    onExpand: () -> Unit,
+    onEditLink: () -> Unit,
     onReload: () -> Unit,
     onClose: () -> Unit,
     onStatusChange: (PlaybackStatus) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
+
     val borderColor by animateColorAsState(
         targetValue = when {
             !tab.isMuted -> MaterialTheme.colorScheme.primary
@@ -91,13 +105,41 @@ fun VideoTabCard(
                     .aspectRatio(16f / 9f)
                     .background(Color.Black),
             ) {
-                YouTubeWebPlayer(
-                    tab = tab,
-                    isLoopEnabled = isLoopEnabled,
-                    commands = commands,
-                    onStatusChange = onStatusChange,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (isExpandedInFullscreen) {
+                    // Avoid spawning a duplicate WebView while this tab plays in fullscreen
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surfaceContainerLowest),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInFull,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.viewing_fullscreen_placeholder),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                } else {
+                    YouTubeWebPlayer(
+                        tab = tab,
+                        isLoopEnabled = isLoopEnabled,
+                        commands = commands,
+                        onStatusChange = onStatusChange,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
 
                 // Top scrim for crisp badge readability
                 Box(
@@ -119,6 +161,7 @@ fun VideoTabCard(
                     indexLabel = tab.indexLabel,
                     status = tab.status,
                     isAudioOn = !tab.isMuted,
+                    compact = gridColumns >= 3,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(6.dp),
@@ -126,7 +169,7 @@ fun VideoTabCard(
 
                 // Error overlay when embed fails or is blocked
                 val errorStatus = tab.status as? PlaybackStatus.Error
-                if (errorStatus != null) {
+                if (errorStatus != null && !isExpandedInFullscreen) {
                     TabErrorOverlay(
                         errorCode = errorStatus.code,
                         onRetry = onReload,
@@ -135,7 +178,7 @@ fun VideoTabCard(
                 }
             }
 
-            // Per-tab control strip (48.dp touch targets preserved)
+            // Adaptive per-tab control strip preserving 48.dp touch targets in 1/2/3 column layouts
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -144,7 +187,7 @@ fun VideoTabCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                // Mute / Unmute toggle
+                // Mute / Unmute toggle (always visible)
                 IconButton(
                     onClick = onToggleMute,
                     colors = IconButtonDefaults.iconButtonColors(
@@ -176,30 +219,137 @@ fun VideoTabCard(
                     )
                 }
 
-                // Reload tab
-                IconButton(
-                    onClick = onReload,
-                    modifier = Modifier.testTag("tab_reload_button_${tab.indexLabel}"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = stringResource(R.string.cd_reload_tab, tab.indexLabel),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
+                if (gridColumns == 1) {
+                    IconButton(
+                        onClick = onEditLink,
+                        modifier = Modifier.testTag("tab_edit_link_button_${tab.indexLabel}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Link,
+                            contentDescription = stringResource(R.string.cd_change_tab_link, tab.indexLabel),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = onExpand,
+                        modifier = Modifier.testTag("tab_expand_button_${tab.indexLabel}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.OpenInFull,
+                            contentDescription = stringResource(R.string.cd_fullscreen_tab, tab.indexLabel),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = onReload,
+                        modifier = Modifier.testTag("tab_reload_button_${tab.indexLabel}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = stringResource(R.string.cd_reload_tab, tab.indexLabel),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.testTag("tab_close_button_${tab.indexLabel}"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.cd_close_tab, tab.indexLabel),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                } else {
+                    if (gridColumns == 2) {
+                        IconButton(
+                            onClick = onExpand,
+                            modifier = Modifier.testTag("tab_expand_button_${tab.indexLabel}"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInFull,
+                                contentDescription = stringResource(R.string.cd_fullscreen_tab, tab.indexLabel),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
 
-                // Close tab
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.testTag("tab_close_button_${tab.indexLabel}"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Close,
-                        contentDescription = stringResource(R.string.cd_close_tab, tab.indexLabel),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
+                    Box {
+                        IconButton(
+                            onClick = { menuExpanded = true },
+                            modifier = Modifier.testTag("tab_more_button_${tab.indexLabel}"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MoreVert,
+                                contentDescription = stringResource(R.string.cd_more_tab_options, tab.indexLabel),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ) {
+                            if (gridColumns >= 3) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.menu_fullscreen)) },
+                                    leadingIcon = {
+                                        Icon(Icons.Rounded.OpenInFull, contentDescription = null)
+                                    },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onExpand()
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_change_link)) },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Link, contentDescription = null)
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onEditLink()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_reload)) },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = null)
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onReload()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.menu_close),
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Outlined.Close,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.error,
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    onClose()
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -211,6 +361,7 @@ private fun TabStatusBadge(
     indexLabel: Int,
     status: PlaybackStatus,
     isAudioOn: Boolean,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val dotColor = when (status) {
@@ -258,7 +409,7 @@ private fun TabStatusBadge(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -268,12 +419,12 @@ private fun TabStatusBadge(
                     .clip(CircleShape)
                     .background(dotColor),
             )
-            Spacer(modifier = Modifier.width(5.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = if (isAudioOn) {
-                    "${stringResource(R.string.tab_badge_format, indexLabel)} • ${stringResource(R.string.audio_active_hint)}"
-                } else {
-                    "${stringResource(R.string.tab_badge_format, indexLabel)} • $statusText"
+                text = when {
+                    compact -> "#$indexLabel"
+                    isAudioOn -> "${stringResource(R.string.tab_badge_format, indexLabel)} • ${stringResource(R.string.audio_active_hint)}"
+                    else -> "${stringResource(R.string.tab_badge_format, indexLabel)} • $statusText"
                 },
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = if (isAudioOn) {

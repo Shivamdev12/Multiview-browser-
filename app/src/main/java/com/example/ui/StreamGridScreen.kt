@@ -4,11 +4,11 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -38,10 +38,14 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.StopCircle
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,7 +72,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.SavedLink
 import com.example.ui.components.ControlConsole
+import com.example.ui.components.FullscreenTabOverlay
+import com.example.ui.components.SaveLinkDialog
+import com.example.ui.components.TabLinkPickerDialog
 import com.example.ui.components.UpdateDialog
 import com.example.ui.components.VideoTabCard
 import kotlinx.coroutines.flow.SharedFlow
@@ -80,10 +89,17 @@ fun StreamGridScreen(
     onPasteUrl: (String) -> Unit,
     onClearUrl: () -> Unit,
     onSelectSample: (SampleYouTubeVideo) -> Unit,
+    onSaveCurrentClick: () -> Unit,
+    onConfirmSaveCurrentLink: (String) -> Boolean,
+    onDismissSaveLinkDialog: () -> Unit,
+    onSelectSavedLink: (SavedLink) -> Unit,
+    onToggleFavoriteLink: (String) -> Unit,
+    onDeleteSavedLink: (String) -> Unit,
     onTabCountTextChange: (String) -> Unit,
     onSelectTabCount: (Int) -> Unit,
     onDecrementTabs: () -> Unit,
     onIncrementTabs: () -> Unit,
+    onSetGridColumns: (Int) -> Unit,
     onToggleLoop: () -> Unit,
     onToggleKeepAwake: () -> Unit,
     onToggleConsoleExpanded: () -> Unit,
@@ -93,7 +109,14 @@ fun StreamGridScreen(
     onMuteAll: () -> Unit,
     onReloadAll: () -> Unit,
     onStopAll: () -> Unit,
+    onOpenAddTabDialog: () -> Unit,
+    onConfirmAddTab: (String) -> Boolean,
+    onDismissAddTabDialog: () -> Unit,
     onToggleTabMute: (Long) -> Unit,
+    onExpandTab: (Long?) -> Unit,
+    onOpenEditTabLink: (Long) -> Unit,
+    onConfirmEditTabLink: (Long, String) -> Boolean,
+    onDismissEditTabLink: () -> Unit,
     onReloadTab: (Long) -> Unit,
     onCloseTab: (Long) -> Unit,
     onTabStatusChange: (Long, PlaybackStatus) -> Unit,
@@ -107,136 +130,223 @@ fun StreamGridScreen(
     val glowPrimary = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
     val glowSecondary = MaterialTheme.colorScheme.secondary.copy(alpha = 0.06f)
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.safeDrawing,
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    // Ambient cinema lighting backdrop
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(glowPrimary, Color.Transparent),
-                            center = Offset(size.width * 0.18f, 0f),
-                            radius = size.width * 0.95f,
-                        ),
-                        center = Offset(size.width * 0.18f, 0f),
-                        radius = size.width * 0.95f,
-                    )
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(glowSecondary, Color.Transparent),
-                            center = Offset(size.width * 0.9f, size.height * 0.35f),
-                            radius = size.width * 0.8f,
-                        ),
-                        center = Offset(size.width * 0.9f, size.height * 0.35f),
-                        radius = size.width * 0.8f,
-                    )
-                }
-                .padding(innerPadding)
-                .navigationBarsPadding(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
+    Box(modifier = modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing,
+        ) { innerPadding ->
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 760.dp)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .drawBehind {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(glowPrimary, Color.Transparent),
+                                center = Offset(size.width * 0.18f, 0f),
+                                radius = size.width * 0.95f,
+                            ),
+                            center = Offset(size.width * 0.18f, 0f),
+                            radius = size.width * 0.95f,
+                        )
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(glowSecondary, Color.Transparent),
+                                center = Offset(size.width * 0.9f, size.height * 0.35f),
+                                radius = size.width * 0.8f,
+                            ),
+                            center = Offset(size.width * 0.9f, size.height * 0.35f),
+                            radius = size.width * 0.8f,
+                        )
+                    }
+                    .padding(innerPadding)
+                    .navigationBarsPadding(),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                StudioHeader(
-                    uiState = uiState,
-                    onToggleConsole = onToggleConsoleExpanded,
-                    onOpenUpdateDialog = onOpenUpdateDialog,
-                )
-
-                AnimatedVisibility(
-                    visible = uiState.isConsoleExpanded || !uiState.hasActiveTabs,
-                    enter = fadeIn(animationSpec = spring()) + expandVertically(animationSpec = spring()),
-                    exit = fadeOut(animationSpec = spring()) + shrinkVertically(animationSpec = spring()),
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .widthIn(max = 860.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ControlConsole(
+                    StudioHeader(
                         uiState = uiState,
-                        onUrlChange = onUrlChange,
-                        onPasteClick = {
-                            val pasted = readClipboardText(context)
-                            if (pasted.isNullOrBlank()) {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.clipboard_empty_toast),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            } else {
-                                onPasteUrl(pasted)
-                            }
-                        },
-                        onClearUrl = onClearUrl,
-                        onSelectSample = onSelectSample,
-                        onTabCountTextChange = onTabCountTextChange,
-                        onSelectTabCount = onSelectTabCount,
-                        onDecrementTabs = onDecrementTabs,
-                        onIncrementTabs = onIncrementTabs,
-                        onToggleLoop = onToggleLoop,
-                        onToggleKeepAwake = onToggleKeepAwake,
-                        onLaunchClick = onLaunchTabs,
-                    )
-                }
-
-                if (uiState.hasActiveTabs) {
-                    ActiveSessionToolbar(
-                        onPlayAll = onPlayAll,
-                        onPauseAll = onPauseAll,
-                        onMuteAll = onMuteAll,
-                        onReloadAll = onReloadAll,
-                        onStopAll = onStopAll,
-                        muteAllEnabled = !uiState.allMuted,
+                        onToggleConsole = onToggleConsoleExpanded,
+                        onOpenUpdateDialog = onOpenUpdateDialog,
                     )
 
-                    // 2-column grid kept alive in a Column so all up to 12 tabs stay playing
-                    val rows = uiState.tabs.chunked(2)
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    AnimatedVisibility(
+                        visible = uiState.isConsoleExpanded || !uiState.hasActiveTabs,
+                        enter = fadeIn(animationSpec = spring()) + expandVertically(animationSpec = spring()),
+                        exit = fadeOut(animationSpec = spring()) + shrinkVertically(animationSpec = spring()),
                     ) {
-                        rows.forEach { pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                pair.forEach { tab ->
-                                    androidx.compose.runtime.key(tab.id) {
-                                        VideoTabCard(
-                                            tab = tab,
-                                            isLoopEnabled = uiState.isLoopEnabled,
-                                            commands = commands,
-                                            onToggleMute = { onToggleTabMute(tab.id) },
-                                            onReload = { onReloadTab(tab.id) },
-                                            onClose = { onCloseTab(tab.id) },
-                                            onStatusChange = { status ->
-                                                onTabStatusChange(tab.id, status)
-                                            },
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
+                        ControlConsole(
+                            uiState = uiState,
+                            onUrlChange = onUrlChange,
+                            onPasteClick = {
+                                val pasted = readClipboardText(context)
+                                if (pasted.isNullOrBlank()) {
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.clipboard_empty_toast),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                } else {
+                                    onPasteUrl(pasted)
                                 }
-                                if (pair.size == 1) {
-                                    Spacer(modifier = Modifier.weight(1f))
+                            },
+                            onClearUrl = onClearUrl,
+                            onSelectSample = onSelectSample,
+                            onSaveCurrentClick = onSaveCurrentClick,
+                            onSelectSavedLink = onSelectSavedLink,
+                            onToggleFavoriteLink = onToggleFavoriteLink,
+                            onDeleteSavedLink = onDeleteSavedLink,
+                            onTabCountTextChange = onTabCountTextChange,
+                            onSelectTabCount = onSelectTabCount,
+                            onDecrementTabs = onDecrementTabs,
+                            onIncrementTabs = onIncrementTabs,
+                            onToggleLoop = onToggleLoop,
+                            onToggleKeepAwake = onToggleKeepAwake,
+                            onLaunchClick = onLaunchTabs,
+                        )
+                    }
+
+                    if (uiState.hasActiveTabs) {
+                        ActiveSessionToolbar(
+                            gridColumns = uiState.gridColumns,
+                            canAddTab = uiState.canAddTab,
+                            muteAllEnabled = !uiState.allMuted,
+                            onSetGridColumns = onSetGridColumns,
+                            onAddTab = {
+                                if (uiState.canAddTab) {
+                                    onOpenAddTabDialog()
+                                } else {
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.max_tabs_reached),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            },
+                            onPlayAll = onPlayAll,
+                            onPauseAll = onPauseAll,
+                            onMuteAll = onMuteAll,
+                            onReloadAll = onReloadAll,
+                            onStopAll = onStopAll,
+                        )
+
+                        // Persistent 1/2/3 column grid so every launched WebView stays playing while scrolling
+                        val cols = uiState.gridColumns.coerceIn(
+                            StreamGridUiState.MIN_COLUMNS,
+                            StreamGridUiState.MAX_COLUMNS,
+                        )
+                        val rows = uiState.tabs.chunked(cols)
+                        val spacing = if (cols == 3) 8.dp else 10.dp
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(spacing),
+                        ) {
+                            rows.forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(spacing),
+                                ) {
+                                    rowItems.forEach { tab ->
+                                        key(tab.id) {
+                                            VideoTabCard(
+                                                tab = tab,
+                                                gridColumns = cols,
+                                                isExpandedInFullscreen = uiState.expandedTabId == tab.id,
+                                                isLoopEnabled = uiState.isLoopEnabled,
+                                                commands = commands,
+                                                onToggleMute = { onToggleTabMute(tab.id) },
+                                                onExpand = { onExpandTab(tab.id) },
+                                                onEditLink = { onOpenEditTabLink(tab.id) },
+                                                onReload = { onReloadTab(tab.id) },
+                                                onClose = { onCloseTab(tab.id) },
+                                                onStatusChange = { status ->
+                                                    onTabStatusChange(tab.id, status)
+                                                },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                    }
+                                    val missing = cols - rowItems.size
+                                    repeat(missing) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    Spacer(modifier = Modifier.height(16.dp))
-                } else {
-                    CinemaEmptyState()
-                    Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
+                    } else {
+                        CinemaEmptyState()
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                 }
             }
         }
+
+        // Fullscreen expand overlay for any selected tab
+        val expandedTab = uiState.expandedTab
+        AnimatedVisibility(
+            visible = expandedTab != null,
+            enter = fadeIn(animationSpec = spring()),
+            exit = fadeOut(animationSpec = spring()),
+        ) {
+            if (expandedTab != null) {
+                FullscreenTabOverlay(
+                    tab = expandedTab,
+                    isLoopEnabled = uiState.isLoopEnabled,
+                    commands = commands,
+                    onToggleMute = { onToggleTabMute(expandedTab.id) },
+                    onReload = { onReloadTab(expandedTab.id) },
+                    onEditLink = { onOpenEditTabLink(expandedTab.id) },
+                    onStatusChange = { status -> onTabStatusChange(expandedTab.id, status) },
+                    onExitFullscreen = { onExpandTab(null) },
+                )
+            }
+        }
+    }
+
+    if (uiState.isSaveLinkDialogVisible) {
+        SaveLinkDialog(
+            urlToSave = uiState.urlInput.trim(),
+            onConfirmSave = { label ->
+                if (onConfirmSaveCurrentLink(label)) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.saved_link_toast),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            },
+            onDismiss = onDismissSaveLinkDialog,
+        )
+    }
+
+    val editingTab = uiState.editingTab
+    if (editingTab != null) {
+        TabLinkPickerDialog(
+            title = stringResource(R.string.edit_tab_dialog_title, editingTab.indexLabel),
+            initialUrl = "https://www.youtube.com/watch?v=${editingTab.videoId}",
+            savedLinks = uiState.savedLinks,
+            onConfirm = { newUrl -> onConfirmEditTabLink(editingTab.id, newUrl) },
+            onDismiss = onDismissEditTabLink,
+        )
+    }
+
+    if (uiState.isAddingCustomTab) {
+        TabLinkPickerDialog(
+            title = stringResource(R.string.add_tab_dialog_title),
+            initialUrl = uiState.urlInput,
+            savedLinks = uiState.savedLinks,
+            onConfirm = onConfirmAddTab,
+            onDismiss = onDismissAddTabDialog,
+        )
     }
 
     if (uiState.isUpdateDialogVisible) {
@@ -265,7 +375,6 @@ private fun StudioHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // Minimal geometric 2x2 cinema brand badge
             Surface(
                 modifier = Modifier.size(38.dp),
                 shape = RoundedCornerShape(10.dp),
@@ -317,7 +426,6 @@ private fun StudioHeader(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             if (uiState.hasActiveTabs) {
-                // Live playing counter pill
                 val isPlayingAny = uiState.playingCount > 0
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -368,7 +476,6 @@ private fun StudioHeader(
                     }
                 }
 
-                // Expand / Collapse Setup console button
                 TextButton(
                     onClick = onToggleConsole,
                     modifier = Modifier.testTag("toggle_console_button"),
@@ -394,7 +501,6 @@ private fun StudioHeader(
                 }
             }
 
-            // In-app Update button with badge when new GitHub Release exists
             Box {
                 IconButton(
                     onClick = onOpenUpdateDialog,
@@ -428,57 +534,152 @@ private fun StudioHeader(
 
 @Composable
 private fun ActiveSessionToolbar(
+    gridColumns: Int,
+    canAddTab: Boolean,
+    muteAllEnabled: Boolean,
+    onSetGridColumns: (Int) -> Unit,
+    onAddTab: () -> Unit,
     onPlayAll: () -> Unit,
     onPauseAll: () -> Unit,
     onMuteAll: () -> Unit,
     onReloadAll: () -> Unit,
     onStopAll: () -> Unit,
-    muteAllEnabled: Boolean,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Layout Switcher (1 / 2 / 3 columns) + Add Custom Tab button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    ColumnOptionButton(
+                        icon = Icons.Rounded.ViewAgenda,
+                        contentDescription = stringResource(R.string.cd_grid_1_col),
+                        selected = gridColumns == 1,
+                        onClick = { onSetGridColumns(1) },
+                        modifier = Modifier.testTag("grid_cols_1_button"),
+                    )
+                    ColumnOptionButton(
+                        icon = Icons.Rounded.GridView,
+                        contentDescription = stringResource(R.string.cd_grid_2_col),
+                        selected = gridColumns == 2,
+                        onClick = { onSetGridColumns(2) },
+                        modifier = Modifier.testTag("grid_cols_2_button"),
+                    )
+                    ColumnOptionButton(
+                        icon = Icons.Rounded.Apps,
+                        contentDescription = stringResource(R.string.cd_grid_3_col),
+                        selected = gridColumns == 3,
+                        onClick = { onSetGridColumns(3) },
+                        modifier = Modifier.testTag("grid_cols_3_button"),
+                    )
+                }
+            }
+
+            SessionActionChip(
+                label = stringResource(R.string.action_add_tab),
+                icon = Icons.Rounded.Add,
+                onClick = onAddTab,
+                enabled = canAddTab,
+                accentColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.testTag("add_custom_tab_button"),
+            )
+        }
+
+        // Scrollable session actions
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SessionActionChip(
+                label = stringResource(R.string.action_play_all),
+                icon = Icons.Rounded.PlayArrow,
+                onClick = onPlayAll,
+                accentColor = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.testTag("play_all_button"),
+            )
+            SessionActionChip(
+                label = stringResource(R.string.action_pause_all),
+                icon = Icons.Rounded.Pause,
+                onClick = onPauseAll,
+                modifier = Modifier.testTag("pause_all_button"),
+            )
+            SessionActionChip(
+                label = stringResource(R.string.action_mute_all),
+                icon = Icons.AutoMirrored.Rounded.VolumeOff,
+                onClick = onMuteAll,
+                enabled = muteAllEnabled,
+                accentColor = if (muteAllEnabled) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.testTag("mute_all_button"),
+            )
+            SessionActionChip(
+                label = stringResource(R.string.action_reload_all),
+                icon = Icons.Rounded.Refresh,
+                onClick = onReloadAll,
+                modifier = Modifier.testTag("reload_all_button"),
+            )
+            SessionActionChip(
+                label = stringResource(R.string.action_stop_all),
+                icon = Icons.Outlined.StopCircle,
+                onClick = onStopAll,
+                accentColor = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("stop_all_button"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnOptionButton(
+    icon: ImageVector,
+    contentDescription: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier,
     ) {
-        SessionActionChip(
-            label = stringResource(R.string.action_play_all),
-            icon = Icons.Rounded.PlayArrow,
-            onClick = onPlayAll,
-            accentColor = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.testTag("play_all_button"),
-        )
-        SessionActionChip(
-            label = stringResource(R.string.action_pause_all),
-            icon = Icons.Rounded.Pause,
-            onClick = onPauseAll,
-            modifier = Modifier.testTag("pause_all_button"),
-        )
-        SessionActionChip(
-            label = stringResource(R.string.action_mute_all),
-            icon = Icons.AutoMirrored.Rounded.VolumeOff,
-            onClick = onMuteAll,
-            enabled = muteAllEnabled,
-            accentColor = if (muteAllEnabled) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            },
-            modifier = Modifier.testTag("mute_all_button"),
-        )
-        SessionActionChip(
-            label = stringResource(R.string.action_reload_all),
-            icon = Icons.Rounded.Refresh,
-            onClick = onReloadAll,
-            modifier = Modifier.testTag("reload_all_button"),
-        )
-        SessionActionChip(
-            label = stringResource(R.string.action_stop_all),
-            icon = Icons.Outlined.StopCircle,
-            onClick = onStopAll,
-            accentColor = MaterialTheme.colorScheme.error,
-            modifier = Modifier.testTag("stop_all_button"),
-        )
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    if (selected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        Color.Transparent
+                    },
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                tint = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -549,7 +750,6 @@ private fun CinemaEmptyState() {
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-                // Smooth dark gradient blend into card surface
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
