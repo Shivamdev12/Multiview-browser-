@@ -16,8 +16,14 @@ android {
     applicationId = "com.aistudio.streamgrid.kpxwqm"
     minSdk = 24
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    val ciVersionCode = (project.findProperty("appVersionCode") as? String)?.toIntOrNull() ?: 1
+    val ciVersionName = (project.findProperty("appVersionName") as? String)?.takeIf { it.isNotBlank() } ?: "1.0"
+    val ciGithubRepo = ((project.findProperty("githubRepo") as? String) ?: "")
+      .replace("\\", "")
+      .replace("\"", "")
+    versionCode = ciVersionCode
+    versionName = ciVersionName
+    buildConfigField("String", "GITHUB_REPO", "\"$ciGithubRepo\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

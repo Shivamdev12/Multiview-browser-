@@ -1,6 +1,10 @@
 package com.example.ui
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
+import com.example.data.AppUpdateChecker
+import com.example.data.UpdateCheckOutcome
 import com.example.domain.YouTubeUrlParser
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -9,9 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicLong
 
-class StreamGridViewModel : ViewModel() {
+class StreamGridViewModel(
+    private val updateChecker: AppUpdateChecker = AppUpdateChecker(),
+) : ViewModel() {
 
     private val idCounter = AtomicLong(1L)
 
@@ -254,6 +261,54 @@ class StreamGridViewModel : ViewModel() {
     fun onAppPaused() {
         if (_uiState.value.hasActiveTabs) {
             _commands.tryEmit(PlayerCommand.Pause(targetTabId = null))
+        }
+    }
+
+    fun onInitRepoSlug(savedSlug: String?) {
+        val resolved = savedSlug?.takeIf { it.isNotBlank() } ?: BuildConfig.GITHUB_REPO
+        if (resolved.isNotBlank()) {
+            _uiState.update { it.copy(updateRepoSlug = resolved) }
+            onCheckForUpdates(repoOverride = resolved, showDialog = false)
+        }
+    }
+
+    fun onOpenUpdateDialog() {
+        _uiState.update { it.copy(isUpdateDialogVisible = true) }
+        val state = _uiState.value
+        if (state.updateState == AppUpdateUiState.Idle) {
+            onCheckForUpdates(repoOverride = state.updateRepoSlug, showDialog = true)
+        }
+    }
+
+    fun onDismissUpdateDialog() {
+        _uiState.update { it.copy(isUpdateDialogVisible = false) }
+    }
+
+    fun onCheckForUpdates(repoOverride: String? = null, showDialog: Boolean = true) {
+        val slug = (repoOverride ?: _uiState.value.updateRepoSlug)
+            .trim()
+            .removePrefix("https://github.com/")
+            .trim('/')
+        _uiState.update {
+            it.copy(
+                updateRepoSlug = slug,
+                updateState = AppUpdateUiState.Checking,
+                isUpdateDialogVisible = if (showDialog) true else it.isUpdateDialogVisible,
+            )
+        }
+        viewModelScope.launch {
+            val outcome = updateChecker.checkLatestRelease(
+                repoSlug = slug,
+                currentVersionCode = BuildConfig.VERSION_CODE,
+            )
+            val mapped = when (outcome) {
+                UpdateCheckOutcome.NotConfigured -> AppUpdateUiState.NotConfigured
+                is UpdateCheckOutcome.UpdateAvailable -> AppUpdateUiState.Available(outcome.release)
+                is UpdateCheckOutcome.UpToDate -> AppUpdateUiState.UpToDate(outcome.latestTag)
+                UpdateCheckOutcome.RepoPrivateOrMissing -> AppUpdateUiState.RepoPrivateOrMissing
+                is UpdateCheckOutcome.NetworkError -> AppUpdateUiState.Error(outcome.reason)
+            }
+            _uiState.update { it.copy(updateState = mapped) }
         }
     }
 

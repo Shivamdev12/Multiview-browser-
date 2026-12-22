@@ -25,6 +25,16 @@ data class SampleYouTubeVideo(
     val url: String,
 )
 
+sealed interface AppUpdateUiState {
+    data object Idle : AppUpdateUiState
+    data object Checking : AppUpdateUiState
+    data class Available(val release: com.example.data.ReleaseInfo) : AppUpdateUiState
+    data class UpToDate(val latestTag: String) : AppUpdateUiState
+    data object NotConfigured : AppUpdateUiState
+    data object RepoPrivateOrMissing : AppUpdateUiState
+    data class Error(val reason: String) : AppUpdateUiState
+}
+
 enum class UrlValidationError {
     EMPTY,
     INVALID,
@@ -40,12 +50,16 @@ data class StreamGridUiState(
     val keepScreenAwake: Boolean = true,
     val isConsoleExpanded: Boolean = true,
     val tabs: List<VideoTabState> = emptyList(),
+    val updateRepoSlug: String = com.example.BuildConfig.GITHUB_REPO,
+    val updateState: AppUpdateUiState = AppUpdateUiState.Idle,
+    val isUpdateDialogVisible: Boolean = false,
 ) {
     val hasActiveTabs: Boolean get() = tabs.isNotEmpty()
     val playingCount: Int get() = tabs.count { it.status == PlaybackStatus.Playing }
     val loadingCount: Int get() = tabs.count { it.status == PlaybackStatus.Loading }
     val unmutedCount: Int get() = tabs.count { !it.isMuted }
     val allMuted: Boolean get() = tabs.all { it.isMuted }
+    val hasUpdateAvailable: Boolean get() = updateState is AppUpdateUiState.Available
 
     companion object {
         const val MIN_TABS = 1

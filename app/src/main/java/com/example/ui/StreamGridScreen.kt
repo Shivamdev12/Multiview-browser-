@@ -41,7 +41,9 @@ import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -66,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.components.ControlConsole
+import com.example.ui.components.UpdateDialog
 import com.example.ui.components.VideoTabCard
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -94,6 +97,10 @@ fun StreamGridScreen(
     onReloadTab: (Long) -> Unit,
     onCloseTab: (Long) -> Unit,
     onTabStatusChange: (Long, PlaybackStatus) -> Unit,
+    onOpenUpdateDialog: () -> Unit,
+    onDismissUpdateDialog: () -> Unit,
+    onCheckForUpdates: (String) -> Unit,
+    onDownloadUpdate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -144,6 +151,7 @@ fun StreamGridScreen(
                 StudioHeader(
                     uiState = uiState,
                     onToggleConsole = onToggleConsoleExpanded,
+                    onOpenUpdateDialog = onOpenUpdateDialog,
                 )
 
                 AnimatedVisibility(
@@ -230,12 +238,23 @@ fun StreamGridScreen(
             }
         }
     }
+
+    if (uiState.isUpdateDialogVisible) {
+        UpdateDialog(
+            updateState = uiState.updateState,
+            repoSlug = uiState.updateRepoSlug,
+            onCheckForUpdates = onCheckForUpdates,
+            onDownloadUpdate = onDownloadUpdate,
+            onDismiss = onDismissUpdateDialog,
+        )
+    }
 }
 
 @Composable
 private fun StudioHeader(
     uiState: StreamGridUiState,
     onToggleConsole: () -> Unit,
+    onOpenUpdateDialog: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -293,11 +312,11 @@ private fun StudioHeader(
             }
         }
 
-        if (uiState.hasActiveTabs) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            if (uiState.hasActiveTabs) {
                 // Live playing counter pill
                 val isPlayingAny = uiState.playingCount > 0
                 Surface(
@@ -371,6 +390,35 @@ private fun StudioHeader(
                             stringResource(R.string.action_edit_setup)
                         },
                         style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+            }
+
+            // In-app Update button with badge when new GitHub Release exists
+            Box {
+                IconButton(
+                    onClick = onOpenUpdateDialog,
+                    modifier = Modifier.testTag("open_updates_button"),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdateAlt,
+                        contentDescription = stringResource(R.string.cd_check_updates),
+                        tint = if (uiState.hasUpdateAvailable) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                if (uiState.hasUpdateAvailable) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 10.dp, end = 10.dp)
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
                     )
                 }
             }

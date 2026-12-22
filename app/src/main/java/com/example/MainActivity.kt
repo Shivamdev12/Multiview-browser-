@@ -1,6 +1,9 @@
 package com.example
 
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -9,11 +12,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.AppUpdateChecker
 import com.example.ui.StreamGridScreen
 import com.example.ui.StreamGridViewModel
 import com.example.ui.theme.StreamGridTheme
@@ -28,10 +33,17 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         setContent {
             StreamGridTheme {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val lifecycleOwner = LocalLifecycleOwner.current
+
+                // Check GitHub Releases once on launch when repo is configured
+                LaunchedEffect(Unit) {
+                    val savedRepo = prefs.getString(KEY_REPO_SLUG, null)
+                    viewModel.onInitRepoSlug(savedRepo)
+                }
 
                 // Keep screen awake while active tabs are running and toggle is ON
                 DisposableEffect(uiState.keepScreenAwake, uiState.hasActiveTabs) {
@@ -82,8 +94,29 @@ class MainActivity : ComponentActivity() {
                     onReloadTab = viewModel::onReloadTab,
                     onCloseTab = viewModel::onCloseTab,
                     onTabStatusChange = viewModel::onTabPlaybackStatus,
+                    onOpenUpdateDialog = viewModel::onOpenUpdateDialog,
+                    onDismissUpdateDialog = viewModel::onDismissUpdateDialog,
+                    onCheckForUpdates = { slug ->
+                        val cleaned = slug.trim().removePrefix("https://github.com/").trim('/')
+                        if (cleaned.isNotEmpty()) {
+                            prefs.edit().putString(KEY_REPO_SLUG, cleaned).apply()
+                        }
+                        viewModel.onCheckForUpdates(repoOverride = cleaned, showDialog = true)
+                    },
+                    onDownloadUpdate = { url ->
+                        if (AppUpdateChecker.isTrustedGitHubUrl(url)) {
+                            runCatching {
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                            }
+                        }
+                    },
                 )
             }
         }
+    }
+
+    companion object {
+        private const val PREFS_NAME = "streamgrid_prefs"
+        private const val KEY_REPO_SLUG = "github_repo_slug"
     }
 }

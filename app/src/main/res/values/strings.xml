@@ -56,4 +56,22 @@
     <string name="sample_tag_space">4K</string>
     <string name="sample_tag_film">Film</string>
     <string name="sample_tag_live">Live</string>
+    <string name="cd_check_updates">Check for app updates</string>
+    <string name="update_dialog_title">App Updates</string>
+    <string name="update_current_version">Installed: v%1$s (Build %2$d)</string>
+    <string name="update_checking">Checking GitHub Releases…</string>
+    <string name="update_up_to_date">You\'re on the latest version (v%1$s).</string>
+    <string name="update_available_title">New update ready: %1$s</string>
+    <string name="update_available_hint">Download the APK directly and tap it to update StreamGrid without uninstalling.</string>
+    <string name="update_repo_not_configured">Updates activate once built from your GitHub repository.</string>
+    <string name="update_repo_private_error">Cannot reach Releases. If your GitHub repo is Private, switch it to Public for automatic update checks.</string>
+    <string name="update_network_error">Could not check for updates right now. Please check your connection and retry.</string>
+    <string name="action_download_update">Download Update</string>
+    <string name="action_check_again">Check Again</string>
+    <string name="action_close">Close</string>
+    <string name="update_badge_cd">New update available</string>
+    <string name="update_open_release_notes">View Release</string>
+    <string name="update_repo_label">GitHub Repository (owner/repo)</string>
+    <string name="update_repo_placeholder">e.g. username/StreamGrid</string>
+    <string name="update_save_and_check">Check Repo</string>
 </resources>

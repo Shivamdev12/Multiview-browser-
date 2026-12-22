@@ -77,4 +77,25 @@ class YouTubeUrlParserTest {
             assertNull(vm.uiState.value.urlError)
         }
     }
+
+    @Test
+    fun updateCheckerParsesTagsAndValidatesUrls() {
+        assertEquals(7, com.example.data.AppUpdateChecker.parseBuildCodeFromTag("v1.0.7"))
+        assertEquals(12, com.example.data.AppUpdateChecker.parseBuildCodeFromTag("V1.2.12"))
+        assertEquals(0, com.example.data.AppUpdateChecker.parseBuildCodeFromTag("latest"))
+        assertTrue(
+            com.example.data.AppUpdateChecker.isTrustedGitHubUrl(
+                "https://github.com/Shivamdev12/Multiview-browser/releases/download/v1.0.3/StreamGrid.apk",
+            ),
+        )
+        assertTrue(
+            com.example.data.AppUpdateChecker.isTrustedGitHubUrl(
+                "https://objects.githubusercontent.com/some-asset",
+            ),
+        )
+        assertEquals(
+            false,
+            com.example.data.AppUpdateChecker.isTrustedGitHubUrl("https://evil.example.com/fake.apk"),
+        )
+    }
 }
