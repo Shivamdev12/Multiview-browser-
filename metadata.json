@@ -1,0 +1,6 @@
+{
+  "name": "StreamGrid",
+  "description": "Play any YouTube video across up to 12 auto-playing tabs in a sleek dark cinema grid with per-tab mute controls, looping, and keep-screen-awake support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
